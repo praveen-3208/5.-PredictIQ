@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator, Optional
 
-from .config import DATA_DIR, DB_PATH, MACHINE_PROFILES, SIMULATOR_INTERVAL_SECONDS
+from .config import DB_PATH, MACHINE_PROFILES, SIMULATOR_INTERVAL_SECONDS
 
 _db_lock = threading.RLock()
 _active_db_path: Path = DB_PATH
@@ -53,7 +53,8 @@ def get_connection(db_path: Optional[Path] = None) -> Iterator[sqlite3.Connectio
 
 def init_db(db_path: Optional[Path] = None) -> None:
     """Create all SQLite tables and ensure baseline machine & simulator rows exist."""
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    target_path = db_path or _active_db_path
+    target_path.parent.mkdir(parents=True, exist_ok=True)
     with get_connection(db_path) as conn:
         conn.executescript(
             """

@@ -1,12 +1,43 @@
 """Configuration, machine baseline profiles, fault definitions, and thresholds."""
 
+import os
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, List, Optional
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-MODELS_DIR = BASE_DIR / "models"
-DB_PATH = DATA_DIR / "predictiq.db"
+
+_env_data_dir = os.getenv("PREDICTIQ_DATA_DIR", "").strip()
+DATA_DIR = Path(_env_data_dir) if _env_data_dir else (BASE_DIR / "data")
+
+_env_models_dir = os.getenv("PREDICTIQ_MODELS_DIR", "").strip()
+MODELS_DIR = Path(_env_models_dir) if _env_models_dir else (
+    (DATA_DIR / "models") if _env_data_dir else (BASE_DIR / "models")
+)
+
+_env_db_path = os.getenv("PREDICTIQ_DB_PATH", "").strip()
+DB_PATH = Path(_env_db_path) if _env_db_path else (DATA_DIR / "predictiq.db")
+
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+]
+
+
+def get_cors_origins() -> List[str]:
+    """Return allowed CORS origins from CORS_ORIGINS env var or local dev defaults."""
+    raw = os.getenv("CORS_ORIGINS", "").strip()
+    if not raw:
+        return DEFAULT_CORS_ORIGINS
+    origins = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+    return origins or DEFAULT_CORS_ORIGINS
+
+
+def get_cors_origin_regex() -> Optional[str]:
+    """Return optional CORS origin regex (e.g. for Vercel preview deployments)."""
+    regex = os.getenv("CORS_ORIGIN_REGEX", "").strip()
+    return regex or None
 
 SIMULATION_DISCLAIMER = (
     "Simulated failure risk estimate generated from synthetic sensor profiles and "

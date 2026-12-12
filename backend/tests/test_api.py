@@ -33,9 +33,20 @@ def client(isolated_env):
 
 
 def test_health_and_overview(client: TestClient):
+    root = client.get("/")
+    assert root.status_code == 200
+    assert root.json()["service"] == "PredictIQ API"
+
     res = client.get("/api/health")
     assert res.status_code == 200
-    assert res.json()["status"] == "ok"
+    health_body = res.json()
+    assert health_body["status"] == "ok"
+    assert health_body["database"] == "ok"
+    assert health_body["model_ready"] is True
+
+    alias = client.get("/health")
+    assert alias.status_code == 200
+    assert alias.json()["status"] == "ok"
 
     ov = client.get("/api/overview")
     assert ov.status_code == 200
@@ -322,3 +333,17 @@ def test_analytics_and_csv_export(client: TestClient):
     lines = csv_res.text.strip().splitlines()
     assert len(lines) > 5
     assert "machine_code" in lines[0]
+
+
+def test_cors_env_parsing(monkeypatch):
+    from app.config import get_cors_origin_regex, get_cors_origins, DEFAULT_CORS_ORIGINS
+
+    monkeypatch.delenv("CORS_ORIGINS", raising=False)
+    monkeypatch.delenv("CORS_ORIGIN_REGEX", raising=False)
+    assert get_cors_origins() == DEFAULT_CORS_ORIGINS
+    assert get_cors_origin_regex() is None
+
+    monkeypatch.setenv("CORS_ORIGINS", "https://predictiq.vercel.app/, http://localhost:5173 ")
+    monkeypatch.setenv("CORS_ORIGIN_REGEX", r"https://.*\.vercel\.app")
+    assert get_cors_origins() == ["https://predictiq.vercel.app", "http://localhost:5173"]
+    assert get_cors_origin_regex() == r"https://.*\.vercel\.app"

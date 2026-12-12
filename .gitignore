@@ -1,23 +1,31 @@
-# Secrets
+# Secrets & local environment overrides
 .env
 .env.*
 !.env.example
+!**/.env.example
 
-# Python
+# Python & testing
 __pycache__/
 *.py[cod]
 .venv/
 venv/
+.pytest_cache/
 
-# Frontend
+# Frontend build & dependencies
 node_modules/
 dist/
 .vite/
+.vercel/
 
-# Database
+# SQLite databases & trained runtime model artifacts
 *.db
+*.db-wal
+*.db-shm
 *.sqlite
 *.sqlite3
+*.joblib
+backend/data/
+backend/models/
 
 # Logs
 *.log
